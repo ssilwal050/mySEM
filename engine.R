@@ -24,6 +24,7 @@ total := c + a*b',sep='\n'),
   cfa='Visual =~ x1 + x2 + x3
 Verbal =~ x4 + x5 + x6
 Speed =~ x7 + x8 + x9',
+  higher=paste(measurement,'Experience =~ Support + Engagement + Performance',sep='\n'),
   ordinal=measurement,
   path='engage ~ a*support
 score ~ b*engage + c*support
@@ -32,10 +33,14 @@ total := c + a*b',
   upload=''
 )
 example_data <- function(k) {
-  if(k=='cfa') return(lavaan::HolzingerSwineford1939[paste0('x',1:9)])
+  if(k=='cfa') return(lavaan::HolzingerSwineford1939[c(paste0('x',1:9),'school')])
   d <- simulate_study()
   if(k=='ordinal') return(as.data.frame(lapply(d,function(x) as.integer(cut(x,c(-Inf,-1,-.3,.3,1,Inf))))))
   if(k=='path') return(data.frame(support=rowMeans(d[1:3]),engage=rowMeans(d[4:6]),score=rowMeans(d[7:9])))
+  if(k=='study') {
+    d$cohort <- rep(c('A','B'),length.out=nrow(d))
+    d$context <- withr::with_seed(502,rnorm(nrow(d)))
+  }
   d
 }
 check <- function(x,msg) if(!isTRUE(x)) stop(msg,call.=FALSE)
@@ -73,7 +78,7 @@ parse_model <- function(model) {
 }
 fmt <- function(x,d=3) ifelse(is.finite(x),formatC(x,format='f',digits=d),'—')
 pval <- function(x) ifelse(is.na(x),'—',ifelse(x<.001,'<.001',fmt(x)))
-fit_model <- function(data,model,est='MLR',missing='fiml',ordered=character(),boot=0) {
+fit_model <- function(data,model,est='MLR',missing='fiml',ordered=character(),boot=0,fixed=FALSE) {
   spec <- parse_model(model)
   absent <- setdiff(spec$ov,names(data))
   check(!length(absent),paste('Missing columns',paste(absent,collapse=', ')))
@@ -98,7 +103,7 @@ fit_model <- function(data,model,est='MLR',missing='fiml',ordered=character(),bo
     invokeRestart('muffleWarning')
   }
   args <- list(model=spec$text,data=d,estimator=est,missing=missing,
-               fixed.x=FALSE,meanstructure=TRUE)
+               fixed.x=fixed,meanstructure=TRUE)
   if(length(ordered)) args$ordered <- ordered
   if(boot>0) { args$se <- 'bootstrap'; args$bootstrap <- boot }
   out <- withCallingHandlers({
@@ -132,7 +137,7 @@ fit_model <- function(data,model,est='MLR',missing='fiml',ordered=character(),bo
       rr <- data.frame(First=rownames(r)[i[,1]],Second=colnames(r)[i[,2]],Residual=r[i])
       head(rr[order(-abs(rr$Residual)),],8)
     },error=function(e) NULL)
-    list(spec=spec,est=est,missing=missing,ordered=ordered,boot=boot,n=sum(lavaan::lavInspect(fit,'nobs')),
+    list(extra=extra_checks(fit,pe,spec,d,ordered,df,rel),spec=spec,est=est,missing=missing,ordered=ordered,boot=boot,n=sum(lavaan::lavInspect(fit,'nobs')),
       rows=nrow(d),pe=pe,rel=rel,residual=residual,values=values,df=df,chisq=pick('chisq'),p=pick('pvalue'),
       ci=c(ix('rmsea.ci.lower'),ix('rmsea.ci.upper')),family=if(family=='') 'conventional' else substring(family,2),
       aic=unname(f['aic']),bic=unname(f['bic']),syntax=model)

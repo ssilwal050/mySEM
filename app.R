@@ -1,37 +1,51 @@
 library(shiny)
 source("engine.R",local=TRUE)
 source("explain.R",local=TRUE)
+source("methods.R",local=TRUE)
+source('reports.R',local=TRUE)
+source('guides.R',local=TRUE)
 options(shiny.maxRequestSize=5*1024^2,shiny.sanitize.errors=TRUE)
-datasets <- c("Student engagement"="study","Cognitive abilities · CFA"="cfa","Ordinal items · CFA"="ordinal","Observed mediation"="path","Upload my data"="upload")
+datasets <- c("Student engagement"="study","Cognitive abilities · CFA"="cfa","Ordinal items · CFA"="ordinal","Observed mediation"="path","Higher-order CFA"="higher","Upload my data"="upload")
 chooseOne <- function(id,label,choices) selectInput(id,label,choices,selectize=FALSE,width='100%')
+source('workspace.R',local=TRUE)
 ui <- fluidPage(
- tags$head(tags$link(rel="icon",href="data:,"),tags$title('SEM Studio · Structural equation modeling'),tags$link(rel='stylesheet',href='studio.css'),tags$script(src='graph.js')),
- tags$header(div(class='bar',div(class='brand',HTML('<svg width="34" height="34" viewBox="0 0 36 36"><path d="M6 26 18 6 30 26Z" fill="none" stroke="#9cf3da" stroke-width="2.3"/><g fill="#a8ffe1" stroke="#112b32" stroke-width="2"><circle cx="6" cy="26" r="5"/><circle cx="30" cy="26" r="5"/><circle cx="18" cy="6" r="5"/></g></svg>'),'SEM Studio'),
- span(class='subtitle','Structural equation modeling'),div(class='push'),actionButton('help','Quick guide'),downloadButton('report','Report'))),
+ tags$head(tags$link(rel="icon",href="data:,"),tags$title('SEM Studio · Structural equation modeling'),tags$link(rel='stylesheet',href='studio.css'),tags$script(src='graph.js'),tags$script(src='editor.js')),
+ tags$header(div(class='bar',div(class='brand',HTML('<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path d="M6 26 18 6 30 26Z" fill="none" stroke="#d0d5ff" stroke-width="2.6"/><circle cx="6" cy="26" r="5.7" fill="#8ca5ff"/><circle cx="30" cy="26" r="5.7" fill="#f8f8ff"/><circle cx="18" cy="6" r="5.7" fill="#ff9475"/></svg>'),'SEM Studio'),
+ span(class='subtitle','Structural equation modeling'),div(class='push'),actionButton('help','Model guides'),div(class='exports',tags$details(tags$summary('Export ↓'),div(class='exportmenu',
+    downloadButton('pdf','PDF summary'),downloadButton('word','Word summary'),
+    conditionalPanel("input.mode=='model'",downloadButton('report','Full HTML report'),downloadButton('script','R analysis code'))))))),
+ div(class='modebar',radioButtons('mode',NULL,modes,selected='model',inline=TRUE)),
  div(class='shell',
  tags$aside(id='setup',
-  div(class='rowhead',h3('Model setup'),actionLink('reset','Reset')),
-  chooseOne('kind','Dataset',datasets),
+  div(class='rowhead',h3('Analysis setup'),actionLink('reset','Reset')),
+  conditionalPanel("input.mode!='power'",chooseOne('kind','Dataset',datasets),
   conditionalPanel('input.kind == "upload"',p('Upload de-identified data only. Files are processed on the server for this session. Maximum 5 MB.'),fileInput('file',NULL,accept=c('.csv','.xlsx','.sav','.dta'),placeholder='CSV, Excel, SPSS, Stata')),
-  uiOutput('meta'),
+  uiOutput('meta')),
+  conditionalPanel("['model','groups','pls'].includes(input.mode)",
+  actionButton('openEditor','Visual builder',class='builderButton'),
   textAreaInput('syntax','Model syntax',templates$study,rows=9,width='100%',resize='vertical'),
   tags$details(tags$summary('Build a model term'),textInput('left','Factor or outcome',placeholder='e.g. Engagement'),
     chooseOne('operator','Relationship',c('Measured by'='=~','Regressed on'='~','Covaries with'='~~')),
-    selectizeInput('right','Indicators or predictors',choices=NULL,multiple=TRUE),actionButton('append','Add to syntax')),
+    selectizeInput('right','Indicators or predictors',choices=NULL,multiple=TRUE),actionButton('append','Add to syntax'))),
+  conditionalPanel("input.mode!='model'",tool_inputs()),
+  conditionalPanel("input.mode=='model'",
   hr(),chooseOne('est','Estimator',c('MLR · Robust likelihood'='MLR','ML · Maximum likelihood'='ML','WLSMV · Ordered items'='WLSMV')),
   conditionalPanel('input.est == "WLSMV"',selectizeInput('ordered','Ordered items (numeric codes)',choices=NULL,multiple=TRUE),p('Incomplete rows are excluded. Higher codes must indicate higher categories.')),
   conditionalPanel('input.est != "WLSMV"',chooseOne('miss','Missing data',c('Full information ML'='fiml','Complete cases'='listwise'))),
   conditionalPanel('input.est == "ML"',chooseOne('boot','Case bootstrap',c('Off'='0','500 draws · exploratory'='500','2,000 draws · slower'='2000'))),
-  actionButton('run','Run model',class='primary'),uiOutput('status'),tags$a(href='#main',class='jump','Back to results ↑')),
- tags$main(id='main',tags$a(href='#setup',class='jump','Edit model ↓'),uiOutput('heading'),
+  actionButton('run','Run model',class='primary'),uiOutput('status')),tags$a(href='#main',class='jump','Back to results ↑')),
+ tags$main(id='main',tags$a(href='#setup',class='jump','Edit model ↓'),conditionalPanel("input.mode!='model'",tool_output()),
+ conditionalPanel("input.mode=='model'",uiOutput('heading'),uiOutput('howto'),
  tabsetPanel(id='view',tabPanel('Overview',uiOutput('overview')),
     tabPanel('Model fit',div(class='box',uiOutput('fitguide'))),
     tabPanel('Estimates',div(class='box',downloadButton('params','CSV',class='pull-right'),uiOutput('estimates'))),
     tabPanel('Diagnostics',div(class='box',uiOutput('diag'))),
     tabPanel('Data',div(class='box',uiOutput('preview'))),
-    tabPanel('References',div(class='box',refs()))),
- div(class='foot','SEM Studio  /  Covariance-based SEM  ·  R + lavaan',if(file.exists('www/sem-studio.zip')) tags$a(href='sem-studio.zip','Download project'),downloadButton('script','Export R code')))))
+    tabPanel('References',div(class='box',refs())))),
+ div(class='foot','SEM Studio  /  R · lavaan · semTools · plspm',if(file.exists('www/sem-studio.zip')) tags$a(href='sem-studio.zip','Download project'),tags$a(href='https://github.com/ssilwal050/mySEM',target='_blank','GitHub ↗')))))
 server <- function(input,output,session) {
+  output$howto <- renderUI(guide_panel(input))
+  output$howtoTool <- renderUI(guide_panel(input))
   result <- reactiveVal(NULL)
   error <- reactiveVal(NULL)
   current <- reactive({
@@ -56,8 +70,18 @@ server <- function(input,output,session) {
     updateTabsetPanel(session,'view',selected=if(k=='upload') 'Data' else 'Overview')
   }
   observeEvent(input$kind,reset(),ignoreInit=TRUE)
-  observeEvent(input$reset,reset())
-  observeEvent(input$file,if(input$kind=='upload') reset())
+  observeEvent(input$reset,{
+    if(input$mode=='power'){
+      for(n in c('a','b','direct','target','startN','stepN','seed'))
+        updateNumericInput(session,n,value=switch(n,a=.3,b=.4,direct=.1,target=.8,startN=50,stepN=50,seed=21))
+      updateSelectInput(session,'draws',selected='2000')
+    }else reset()
+  })
+  observeEvent(input$file,if(input$kind=='upload'){result(NULL);error(NULL)})
+  specialized <- tool_server(input,output,session,dataset,current)
+  observeEvent(input$openEditor,{
+    session$sendCustomMessage('editor',list(columns=as.list(names(dataset())),syntax=input$syntax))
+  })
   observe({
     d <- dataset()
     updateSelectizeInput(session,'ordered',choices=names(d),selected=if(input$kind=='ordinal') names(d) else character())
@@ -96,7 +120,9 @@ server <- function(input,output,session) {
     z
   })
   observe({
-    session$sendCustomMessage('ready',identical(config(),result()$config))
+    isReady <- if(identical(input$mode,'model')) identical(config(),result()$config) else
+       !is.null(specialized()) && is.null(specialized()$error)
+    session$sendCustomMessage('ready',isReady)
   })
   output$status <- renderUI({
     if(!is.null(error())) return(div(class='warn',error()))
@@ -111,8 +137,9 @@ server <- function(input,output,session) {
     z <- result()
     ready <- identical(z$config,config())
     tagList(div(class='rowhead',h1(names(datasets)[match(input$kind,datasets)]),
-      span(class=if(ready) 'badgegood' else 'badgeidle',if(!ready) 'Awaiting fit' else if(length(z$warnings)) 'Review warnings' else '●  Converged')),
-      p(switch(input$kind,study='Simulated survey · Latent mediation',cfa='Holzinger & Swineford (1939) · Three-factor CFA',ordinal='Simulated survey · Five response levels',path='Simulated composite scores · Mediation',upload='Custom data · Session only'),if(ready) paste(' · ',z$est,' · N =',z$n)),
+      span(class=if(ready) 'badgegood' else 'badgeidle',if(!ready) 'Awaiting fit' else if(length(z$warnings)) 'Review warnings' else '✓  Converged')),
+      p(if(!identical(input$syntax,templates[[input$kind]]) && input$kind!='upload') 'Custom model on example data' else switch(input$kind,study='Simulated survey · Latent mediation',cfa='Holzinger & Swineford (1939) · Three-factor CFA',ordinal='Simulated survey · Five response levels',path='Simulated composite scores · Mediation',higher='Simulated items · Second-order factor',upload='Custom data · Session only'),if(ready) paste(' · ',z$est,' · N =',z$n)),
+      if(ready && identical(input$syntax,templates$higher)) p('Three first-order factors exactly identify this second-order structure. The fit alone cannot distinguish it from a correlated three-factor CFA.'),
       if(ready && length(z$warnings)) div(class='warn',strong('Review before interpreting'),lapply(z$warnings,p)),
       if(!is.null(error())) div(class='warn',error()))
   })
@@ -136,10 +163,11 @@ server <- function(input,output,session) {
     tagList(if(z$df>0) div(class='cards',lapply(1:4,function(i)
      actionButton(paste0('index',i),tagList(span(names(z$values)[i]),strong(fmt(z$values[i])),
       tags$small(c('Comparative fit','Tucker–Lewis','Approx. error','Residual size')[i])),class='tile'))),
-     div(class='box plotbox',div(class='rowhead',h3('Path diagram'),div(class='switch',
+     div(class='box plotbox',div(class='rowhead',div(h3('Path diagram'),tags$small('Standardized estimates · Ellipses represent factors')),div(class='switch',
        tags$button(id='structure','Structure'),tags$button(id='measure','Loadings'))),
        div(id='graph','data-spec'=as.character(js)),
-       div(class='key','Standardized estimates  ·  Select a coefficient to interpret it · Ellipses represent factors'),
+       div(class='chartfoot',div(class='key','Select a number to interpret the path.'),div(class='savegraph',tags$button('↓ SVG',id='saveSVG',title='Download vector diagram'),tags$button('↓ PNG',id='savePNG',title='Download high-resolution diagram'))
+       ),
        div(id='insight',role='status')),
      div(class='box',h3('What the model tells us'),p(global_note(z)),
        lapply(seq_len(min(6,nrow(a))),function(i) p(strong(label_path(a[i,]),' · '),interpret(a[i,]))),
@@ -149,19 +177,27 @@ server <- function(input,output,session) {
   output$fitguide <- renderUI(guide(fitted()))
   output$estimates <- renderUI(estimates(fitted()))
   output$diag <- renderUI(diagnostics(fitted()))
-  observeEvent(input$help,showModal(modalDialog(title='From data to a fitted model',easyClose=TRUE,
-    p('Choose an example or upload de-identified data. Each row should be an independent case. Review Data before fitting.'),
-    p('Use one line per relationship. Build a model term adds a line from the selected variables.'),
-    tags$pre('Factor =~ q1 + q2 + q3\nM ~ a*X\nY ~ b*M + c*X\nq1 ~~ q2\nindirect := a*b'),
-    p('Use =~ for indicators, ~ for prediction, ~~ for covariance and := for arithmetic on labeled paths. Justify any residual covariance. Names must start with a letter.'),
-    p('For continuous measures start with MLR. For ordered items choose WLSMV and select their names. Choose ML for case bootstrap intervals. These options assume independent cases.'),
-    p('Run the model. Check warnings, global fit and residuals before interpreting paths. Export an HTML report or the R analysis script.'),
-    footer=modalButton('Close'))))
+  observeEvent(input$help,showModal(modalDialog(title='Model guides',easyClose=TRUE,
+    guide_library(),size='l',footer=modalButton('Close'))))
+  summary_data <- reactive({
+    if(input$mode!='model'){
+      z <- req(specialized())
+      req(is.null(z$error))
+      return(z)
+    }
+    z <- fitted()
+    label <- paste(names(datasets)[match(input$kind,datasets)],if(input$kind %in% c('study','ordinal','path','higher')) '(simulated)' else '')
+    r <- model_summary(z,label)
+    r$warnings <- z$warnings
+    r
+  })
+  output$word <- downloadHandler('SEM-Studio.docx',function(file)word_report(summary_data(),file))
+  output$pdf <- downloadHandler('SEM-Studio.pdf',function(file)pdf_report(summary_data(),file))
   output$params <- downloadHandler('parameters.csv',function(file) write.csv(fitted()$pe,file,row.names=FALSE))
   output$report <- downloadHandler('SEM-report.html',function(file){
     z <- fitted()
-    htmltools::save_html(tags$div(tags$style('body{max-width:950px;margin:auto;padding:25px;font:16px/1.6 system-ui;color:#173644}table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #ddd;text-align:left}.scroll{overflow:auto}a{color:#176a63}'),
-     h1('SEM Studio · Analysis report'),p(names(datasets)[match(z$config$kind,datasets)],' · ',z$est,if(z$config$kind %in% c('study','ordinal','path')) ' · Simulated data'),
+    htmltools::save_html(tags$div(tags$style('body{max-width:950px;margin:auto;padding:25px;font:16px/1.6 system-ui;color:#171c39}table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #ddd;text-align:left}.scroll{overflow:auto}a{color:#4147bd}'),
+     h1('SEM Studio · Analysis report'),p(names(datasets)[match(z$config$kind,datasets)],' · ',z$est,if(z$config$kind %in% c('study','ordinal','path','higher')) ' · Simulated data'),
      tags$pre(z$syntax),lapply(z$warnings,function(w) p(strong(w))),guide(z),estimates(z),diagnostics(z),refs()),file=file,lang='en')
   })
   output$script <- downloadHandler('analysis.R',function(file){

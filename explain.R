@@ -20,7 +20,7 @@ refs <- function() tagList(h3('Methods & references'),p('Numbers in the guide po
 show_table <- function(d) {
  if(!NROW(d)) return(p('No applicable parameters.'))
  div(class='scroll',tags$table(tags$thead(tags$tr(lapply(names(d),tags$th))),
-   tags$tbody(lapply(seq_len(nrow(d)),function(i) tags$tr(lapply(d,function(x) tags$td(if(is.numeric(x)) fmt(x[i]) else as.character(x[i]))))))))
+   tags$tbody(lapply(seq_len(nrow(d)),function(i) tags$tr(lapply(d,function(x) tags$td(if(is.numeric(x) && !is.integer(x)) fmt(x[i]) else as.character(x[i]))))))))
 }
 method_note <- function(z) paste(switch(z$est,
  MLR='MLR fits continuous outcomes by maximum likelihood with sandwich standard errors and a scaled test. It allows some departure from normality, but does not correct dependence or misspecification. [1, 2]',
@@ -82,5 +82,13 @@ diagnostics <- function(z) {
  if(is.null(z$rel)) p('Reliability and AVE require eligible first-order factors without cross-loadings.') else tagList(
  show_table(z$rel),p('Omega estimates model-based reliability of a unit-weighted composite. AVE summarizes variance captured by a factor across indicators. For ordinal items, omega uses the observed scale and AVE uses the underlying response scale. Inspect loadings and content before removing items. [7, 8]')),
  h3('Largest residuals'),p('These are observed minus implied associations on a standardized scale. Positive values mean the model underpredicts the association. Explore omitted structure using theory and validate revisions on new data.'),
- show_table(z$residual))
+ show_table(z$residual),
+ h3('Discriminant validity'),
+ if(is.null(z$extra$pairs)) p('HTMT requires two or more eligible first-order factors, unique indicators and usable complete cases.') else tagList(
+  p(sprintf('HTMT uses absolute item correlations from %d complete cases. Larger ratios suggest more overlap. AbsR is the absolute fitted factor correlation. Review flags pairs where AbsR reaches either square root of AVE. Examine item content and uncertainty before merging factors. [8, 22]',z$extra$n)),
+  show_table(z$extra$pairs)),
+ h3('Modification indices'),
+ if(!NROW(z$extra$mi)) p('No indices available. This screen is limited to overidentified continuous models with at most 20 measured variables.') else tagList(
+  p('MI approximates the decrease in conventional chi-square if one fixed parameter were freed. EPC gives its expected change, and StdEPC puts it on a standardized scale. These exploratory scores are not robust difference tests. Justify changes substantively and cross-validate them. [23]'),
+  show_table(z$extra$mi)))
 }

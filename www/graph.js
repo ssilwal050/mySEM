@@ -24,18 +24,18 @@ function draw(root) {
     const node=(name,x,y)=>{
       const latent=lv.includes(name);
       const i=names.indexOf(name)%3;
-      const fill=latent?['#d9f6eb','#e1eafd','#f1e5ff'][i]:'#fff';
-      const stroke=latent?['#117655','#395c9e','#754aa7'][i]:'#73879a';
+      const fill=latent?['#e5ebff','#eae4ff','#ffe6dc'][i]:'#fff';
+      const stroke=latent?['#526ae3','#865ad5','#dc6742'][i]:'#73879a';
       const shape=latent?add('ellipse',{cx:x,cy:y,rx:95,ry:32,stroke,fill,'stroke-width':1.6},'',svg):
        add('rect',{x:x-95,y:y-20,rx:6,width:190,height:40,stroke,fill},'',svg);
       add('title',{},name,shape);
-      add('text',{x,y:y+5,fill:'#163746','font-size':name.length>17?12:16,'font-weight':600,'text-anchor':'middle'},name.length>24?name.slice(0,21)+'…':name,svg);
+      add('text',{x,y:y+5,fill:'#25294b','font-size':name.length>17?12:16,'font-weight':600,'text-anchor':'middle'},name.length>24?name.slice(0,21)+'…':name,svg);
     };
     const marker=add('marker',{id:'head',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto-start-reverse'},'',svg);
-    add('path',{d:'M0 0L10 5L0 10Z',fill:'#4e6e82'},'',marker);
+    add('path',{d:'M0 0L10 5L0 10Z',fill:'#687397'},'',marker);
     function connect(e,a,b){
       const dx=b[0]-a[0],dy=b[1]-a[1];
-      const line=add('path',{d:'M'+a.join(' ')+' L'+b.join(' '),stroke:'#4e6e82','stroke-width':2,'marker-end':'url(#head)'},'',svg);
+      const line=add('path',{d:'M'+a.join(' ')+' L'+b.join(' '),stroke:'#687397','stroke-width':2,'marker-end':'url(#head)'},'',svg);
       if(e.op==='~~')line.setAttribute('marker-start','url(#head)');
       const x=a[0]+dx/2,y=a[1]+dy/2;
       const val=Number.isFinite(e['std.all'])?e['std.all'].toFixed(3):'—';
