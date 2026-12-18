@@ -3,11 +3,29 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: sem-studio-production
-  cancel-in-progress: false
 jobs:
+  check-hosting:
+    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Check shinyapps.io settings
+        env:
+          SHINYAPPS_ACCOUNT: ${{ secrets.SHINYAPPS_ACCOUNT }}
+          SHINYAPPS_TOKEN: ${{ secrets.SHINYAPPS_TOKEN }}
+          SHINYAPPS_SECRET: ${{ secrets.SHINYAPPS_SECRET }}
+        run: |
+          for key in SHINYAPPS_ACCOUNT SHINYAPPS_TOKEN SHINYAPPS_SECRET; do
+            if [ -z "${!key}" ]; then
+              echo "::error::Missing repository secret $key"
+              missing=true
+            fi
+          done
+          test "${missing:-false}" = false
   publish:
+    needs: check-hosting
+    concurrency:
+      group: sem-studio-production
+      cancel-in-progress: false
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
