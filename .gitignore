@@ -1,0 +1,15 @@
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+.Renviron
+.env*
+rsconnect/
+manifest.json
+*.csv
+*.xlsx
+*.sav
+*.dta
+*.html
+*.zip
+*.tar.gz

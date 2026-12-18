@@ -1,0 +1,35 @@
+library(shiny)
+source('engine.R')
+source('explain.R')
+reject <- function(expr) stopifnot(inherits(try(expr,silent=TRUE),'try-error'))
+d <- example_data('study')
+fit <- fit_model(d,templates$study)
+stopifnot(fit$df==24, fit$n==450,nrow(fit$rel)==3,nrow(fit$residual)==8,all(is.finite(fit$values)))
+b <- setNames(fit$pe$est,fit$pe$label)
+stopifnot(abs(b['indirect'] - b['a']*b['b']) < 1e-9,abs(b['total']-b['indirect']-b['c'])<1e-9)
+# Published lavaan CFA tutorial benchmark, normal ML
+cfa <- fit_model(example_data('cfa'),templates$cfa,'ML','listwise')
+stopifnot(abs(cfa$chisq-85.306)<.01,cfa$df==24,abs(cfa$values['CFI']-.931)<.001)
+ordinal <- example_data('ordinal')
+o <- fit_model(ordinal,templates$ordinal,'WLSMV',ordered=names(ordinal))
+stopifnot(o$missing=='listwise',o$df==24,any(o$pe$op=='|'))
+paths <- example_data('path')
+m <- fit_model(paths,templates$path)
+stopifnot(m$df==0,all(is.na(m$values)))
+d[1:20,1] <- NA_real_
+stopifnot(fit_model(d,templates$study)$n==450,fit_model(d,templates$study,missing='listwise')$n==430)
+reject(fit_model(d,'Y ~ X'))
+reject(fit_model(d,'F =~ s1 + s2'))
+reject(fit_model(d,'s1 ~ s2\na := system(1)'))
+reject(fit_model(d,'s1 ~ s2\na := log(s1)'))
+reject(fit_model(d,templates$study,'WLSMV'))
+reject(fit_model(transform(d,s1=42),templates$study))
+for(z in list(fit,o,cfa,m)){
+ text <- as.character(tagList(guide(z),estimates(z),diagnostics(z),refs()))
+ stopifnot(nchar(text)>1000,!grepl('NaN',text))
+}
+if(Sys.getenv('LONG_TEST')=='true'){
+ boot <- fit_model(paths,templates$path,'ML','listwise',boot=500)
+ stopifnot(all(is.finite(boot$pe$ci.lower[boot$pe$op==':='])))
+}
+cat('SEM Studio tests passed.\n')
