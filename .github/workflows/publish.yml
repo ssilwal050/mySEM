@@ -49,5 +49,5 @@ jobs:
           SHINYAPPS_ACCOUNT: ${{ secrets.SHINYAPPS_ACCOUNT }}
           SHINYAPPS_TOKEN: ${{ secrets.SHINYAPPS_TOKEN }}
           SHINYAPPS_SECRET: ${{ secrets.SHINYAPPS_SECRET }}
-          SEM_STUDIO_APP_ID: ${{ vars.SEM_STUDIO_APP_ID }}
+          SEM_STUDIO_APP_ID: '18660024'
         run: Rscript deploy.R
