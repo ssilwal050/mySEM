@@ -6,6 +6,22 @@ Choose **Model guides** to browse every example. Open **How to run this model** 
 
 These checks help you decide whether the method suits your study. A model can run successfully even when its assumptions are wrong.
 
+### Find your model
+
+- [Mediation with hidden factors](#mediation-with-hidden-factors)
+- [Confirmatory factor analysis (CFA)](#confirmatory-factor-analysis-cfa)
+- [CFA for ordered responses](#cfa-for-ordered-responses)
+- [Mediation with observed scores](#mediation-with-observed-scores)
+- [Higher-order factor analysis](#higher-order-factor-analysis)
+- [Your own SEM or CFA](#your-own-sem-or-cfa)
+- [Exploratory factor analysis (EFA)](#exploratory-factor-analysis-efa)
+- [Partial least squares SEM](#partial-least-squares-sem)
+- [Group comparisons and measurement invariance](#group-comparisons-and-measurement-invariance)
+- [Moderation](#moderation)
+- [Moderated mediation](#moderated-mediation)
+- [Sample size and statistical power](#sample-size-and-statistical-power)
+- [Choosing an estimator](#choosing-an-estimator)
+
 ## Mediation with hidden factors
 
 Could support be related to performance through student engagement?
