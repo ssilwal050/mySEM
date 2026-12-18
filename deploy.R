@@ -1,6 +1,6 @@
 # Run from the project root. Credentials stay outside the app bundle.
 options(repos=c(CRAN='https://cloud.r-project.org'))
-files <- c('app.R','engine.R','explain.R','methods.R','guides.R','reports.R','workspace.R','www/editor.js','www/studio.css','www/graph.js')
+files <- c('app.R','engine.R','screening.R','insights.R','review.R','explain.R','methods.R','guides.R','reports.R','workspace.R','www/editor.js','www/studio.css','www/graph.js')
 stopifnot(all(file.exists(files)))
 deploy <- function() {
   account <- Sys.getenv("SHINYAPPS_ACCOUNT")

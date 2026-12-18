@@ -8,6 +8,9 @@ These checks help you decide whether the method suits your study. A model can ru
 
 ### Find your model
 
+- [Using your own file](#using-your-own-file)
+- [Comparing two models](#comparing-two-models)
+- [Political democracy in 75 countries](#political-democracy-in-75-countries)
 - [Mediation with hidden factors](#mediation-with-hidden-factors)
 - [Confirmatory factor analysis (CFA)](#confirmatory-factor-analysis-cfa)
 - [CFA for ordered responses](#cfa-for-ordered-responses)
@@ -21,6 +24,42 @@ These checks help you decide whether the method suits your study. A model can ru
 - [Moderated mediation](#moderated-mediation)
 - [Sample size and statistical power](#sample-size-and-statistical-power)
 - [Choosing an estimator](#choosing-an-estimator)
+
+## Using your own file
+
+1. Leave names, addresses and other identifiers out of the file. On the hosted app, the server processes uploads. Use a local copy for sensitive work. Put one independent case on each row.
+2. Choose **Upload my data** and open **Data**. Review the suggested types against your codebook. A small number of values can mean ratings, counts or arbitrary labels. Only you can confirm their meaning.
+3. Open **Review columns & missing codes**. Likely IDs are excluded initially. You can restore a mistakenly excluded column. If −99 represents missing answers on specific questions, enter `-99` and select those columns. Watch the count of recoded cells. An empty selection leaves the values unchanged. Set the sampling design. These models assume independent, unweighted rows.
+4. Enter the factor definitions and arrows you intended to study. Use the names shown under **Name**. The last column gives the original header. Check the proposed method again as the syntax changes. Confirm any ordered responses and their direction before applying WLSMV. Keep predictor codes out of the ordered response list.
+5. In **Assumption checks**, select a meaningful set of columns. Pearson provides continuous-data diagnostics. Use predictor sets for VIF, survey item sets for factorability and polychoric correlations for ordered items. Inspect the histogram, normal Q–Q plot and category counts under **Inspect a variable**. A flagged observation needs investigation before removal.
+6. Select **Run model**. Check warnings and sample size. **Model fit** shows identification information. **Estimates** offers beginner, researcher and technical explanations. **Diagnostics** helps you locate poorly reproduced relationships. Refresh your results after changing settings.
+
+## Comparing two models
+
+Fit the current specification as A, then open **Compare**. Copy it to B and make a theoretically motivated change. Both specifications must use the same observed variables, cases and estimator. With Student engagement, try the correlated-factor alternative. Equally close fit leaves the proposed direction of influence uncertain.
+
+For a nested example, copy Student engagement into B. Remove `+ c*Support` from the performance regression and remove the entire `total := c + a*b` line. B fixes one direct path at zero. Confirm nesting and run the test. A small p suggests the restriction harms fit. The app relies on your assessment of nesting. A different causal ordering or equal degrees of freedom alone never justifies a difference test.
+
+## Political democracy in 75 countries
+
+How is industrialization in 1960 associated with democracy in 1960 and 1965?
+
+### How to run it
+
+1. Choose Political democracy · SEM. The 75 countries are observations from Bollen’s published study. Keep ML to reproduce the reference example. [32]
+2. Select Run model. The loadings link x1–x3 to industrialization and y1–y8 to the two democracy measures. Some item errors are allowed to covary.
+3. Open Model fit and check for χ² near 38.125 on 35 degrees of freedom. In Estimates compare the direct path to dem65 with indirect and total.
+
+### What to check first
+
+- This example treats the indicators as continuous. With only 75 cases, inspect influential observations, sampling dependence and uncertainty.
+- Shared measurement errors need a substantive reason. Check whether the same construct is being measured at both times before interpreting changes.
+
+### Reading the result
+
+The indirect estimate near 1.24 combines two associations through democracy in 1960. It cannot establish causality. Changing to MLR changes the uncertainty calculation and the test statistic.
+
+[Published example and source data](https://lavaan.ugent.be/tutorial/sem.html)
 
 ## Mediation with hidden factors
 

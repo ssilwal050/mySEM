@@ -17,6 +17,14 @@ Run the installer again after pulling an upgrade. The new workspaces use plspm a
 
 The first fit uses 450 simulated cases. Switch to the Holzinger–Swineford CFA, ordinal CFA or observed mediation example and click **Run model**. Open **Data** for screening. **Reset** restores the current template. For your own file use CSV, the first sheet of an XLSX, SAV or DTA. Each row represents one independent case. See **Data** for converted column names. Supply numeric codes for ordered variables and declare the ordered outcomes when using WLSMV. Recode missing-value sentinels as NA before upload. Check scale direction, reverse scoring and category counts yourself.
 
+## Data review and competing models
+
+- **Data** profiles every column and suggests an estimator using the proposed model, measurement levels, missingness and study design. Types are heuristics. Numeric variables with two values or 3–10 integer levels prompt a review. Use the scale override for continuous measurements. Only confirmed actions alter settings. Likely IDs are provisionally excluded and uploaded EFA items require explicit selection. Use the codebook to review potential sentinels before recoding selected columns.
+- Numeric checks use 2–30 variables. The Pearson screen includes KMO, Bartlett, VIF, the condition index, Mardia, Henze–Zirkler and Mahalanobis distances. Pairwise distances are limited to 1,500 cases and robust MCD to 15 variables. Little’s MCAR test uses unrestricted ML moments from incomplete observations with up to 15 columns and 60 nonempty patterns, each represented by at least five cases. Its normal-theory reference cannot confirm MAR. Other joint checks use complete rows. Spearman and polychoric screens provide correlations and KMO. No screen automatically removes unusual observations.
+- **Compare** fits a second specification to the same data and shows descriptive fit, information criteria where available and a near-tie warning. A formal lavaan difference test requires user-confirmed nesting, different degrees of freedom and a non-bootstrap fit. The app cannot prove nesting or equivalent population structures from observed fit. Comparison and screening are on-screen tools. Standard exports describe Model A.
+- **Political democracy · SEM** reproduces the [75-country lavaan example](https://lavaan.ugent.be/tutorial/sem.html) with conventional ML, χ²(35) ≈ 38.125. Use it to check direct, indirect and total effects on real data. The ordered and student examples are simulated.
+- See [the upload walkthrough and paired comparison](GUIDE.md#using-your-own-file) for worked steps. Clustered, repeated or complex survey rows need a design-aware model outside these workspaces.
+
 ## Workspaces
 
 | Workspace | Example workflow | Scope |
@@ -52,10 +60,10 @@ Names begin with a letter and may contain letters, digits, periods and underscor
 
 ## Inference and validation
 
-- MLR uses sandwich SEs and scaled tests for continuous measures. ML offers case bootstrap percentile intervals (500 exploratory or 2,000 draws). WLSMV uses ordered responses and complete cases. ML and MLR also support full information ML. The SEM & CFA workspace treats exogenous variables as random. Moderation treats predictors as fixed. Incomplete observations still require defensible assumptions.
+- MLR uses sandwich SEs and scaled tests for continuous measures. ML offers case bootstrap percentile intervals (500 exploratory or 2,000 draws). WLSMV uses ordered responses and complete cases. ML and MLR also support full information ML. Continuous SEM treats exogenous variables as random. WLSMV with observed exogenous predictors conditions on them as fixed covariates. Moderation treats predictors as fixed. Incomplete observations still require defensible assumptions.
 - Prefer robust CFI, TLI and RMSEA when available, with a labeled scaled fallback. SRMR is reported separately. No global fit verdict for zero degrees of freedom. Examine convergence, warnings, uncertainty, residuals and theory. Avoid fit-driven revisions without independent validation.
 - From the project root run `Rscript tests/run.R`. Set LONG_TEST=true for the bootstrap check. The benchmark uses the lavaan tutorial ML result for 301 cases, chi-square 85.306 on 24 df. Tested with R 4.5.0, lavaan 0.6-19, semTools 0.5-7 and Shiny 1.10.0. Installation resolves available CRAN versions.
-- Full references appear in explain.R and methods.R, the References tab and reports. Core sources include [Rosseel (2012)](https://doi.org/10.18637/jss.v048.i02), [lavaan estimation](https://lavaan.ugent.be/tutorial/est.html), [semTools](https://cran.r-project.org/package=semTools), [Groskurth et al. (2024)](https://doi.org/10.3758/s13428-023-02193-3) and [MacKinnon et al. (2004)](https://doi.org/10.1207/s15327906mbr3901_4). The engagement and ordinal teaching examples are synthetic. The cognitive scores come from lavaan.
+- Full references appear in explain.R, methods.R and insights.R, the References tab and reports. Core sources include [Rosseel (2012)](https://doi.org/10.18637/jss.v048.i02), [lavaan estimation](https://lavaan.ugent.be/tutorial/est.html), [semTools](https://cran.r-project.org/package=semTools), [Groskurth et al. (2024)](https://doi.org/10.3758/s13428-023-02193-3) and [MacKinnon et al. (2004)](https://doi.org/10.1207/s15327906mbr3901_4). The engagement and ordinal teaching examples are synthetic. The cognitive scores come from lavaan.
 
 ## Publish to shinyapps.io
 

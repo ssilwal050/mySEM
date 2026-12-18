@@ -5,7 +5,7 @@ model_summary <- function(z,dataset_name) {
                     Lower=a$ci.lower,Upper=a$ci.upper,p=pval(a$pvalue))
   r <- z$pe[z$pe$op=='r2',]
   study('Structural equation model',paste(dataset_name,'·',method_note(z)),
-    section('Model fit',paste(global_note(z),if(z$df>0)
+    section('Model fit',paste(global_note(z),paste(fit_story(z),collapse=' '),if(z$df>0)
       sprintf('%s CFI, TLI and RMSEA. The 90%% RMSEA interval is [%s, %s]. Consider model complexity and residuals before drawing conclusions. [5, 6]',tools::toTitleCase(z$family),fmt(z$ci[1]),fmt(z$ci[2])) else ''),
       if(z$df>0) as.data.frame(as.list(z$values))),
     section('Parameter estimates','B is the original-scale estimate. SE and 95% confidence limits refer to B. Std is fully standardized. The two-sided p value uses a normal reference. Fixed coefficients set a scale. [1]',tab),
@@ -15,7 +15,7 @@ model_summary <- function(z,dataset_name) {
     if(NROW(z$residual)) section('Largest residuals','Positive standardized residuals indicate underpredicted associations.',z$residual),
     if(NROW(z$extra$mi)) section('Exploratory modification indices','Expected changes are approximate and require theoretical justification and independent validation. [23]',z$extra$mi),
     section('Model specification',z$syntax),
-    refs=c(1:10,if(identical(z$config$kind,'cfa'))12,13,22,23))
+    refs=c(1:10,if(identical(z$config$kind,'cfa'))12,if(identical(z$config$kind,'democracy'))32,13,22,23,28,30))
 }
 report_parts <- function(res) {
   parts <- list()

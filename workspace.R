@@ -18,20 +18,24 @@ tool_inputs <- function() tagList(
 tool_output <- function() tagList(
   uiOutput('tool_heading'),uiOutput('howtoTool'),uiOutput('study_result'))
 # Invalidate results whenever the relevant dataset or settings change.
-tool_server <- function(input,output,session,dataset,current) {
+tool_server <- function(input,output,session,dataset,current,settings,profile) {
   result <- reactiveVal(NULL)
   observe({
     d <- dataset()
     numeric <- names(d)[vapply(d,is.numeric,logical(1))]
+    skip<-profile()
+    numeric<-setdiff(numeric,skip$Name[skip$Screen %in% c('No variation','Non-finite')])
     every <- names(d)
-    pick <- function(name,i) if(name %in% numeric) name else numeric[min(i,length(numeric))]
-    updateSelectizeInput(session,'items',choices=numeric,selected=head(setdiff(numeric,'context'),30))
-    g <- intersect(c('school','cohort','group'),every)
-    updateSelectInput(session,'groupby',choices=every,selected=if(length(g))g[1] else every[1])
+    upload<-input$kind=='upload'
+    pick <- function(name,i) if(upload)'' else if(name %in% numeric) name else numeric[min(i,length(numeric))]
+    updateSelectizeInput(session,'items',choices=numeric,selected=if(upload)character() else head(setdiff(numeric,'context'),30))
+    g <- if(upload)character() else intersect(c('school','cohort','group'),every)
+    if(upload){every<-c('Choose group'='',every); numeric<-c('Choose variable'='',numeric)}
+    updateSelectInput(session,'groupby',choices=every,selected=if(length(g))g[1] else if(upload)'' else every[1])
     updateSelectInput(session,'pred',choices=numeric,selected=pick('s1',1))
     updateSelectInput(session,'out',choices=numeric,selected=pick('p1',2))
     updateSelectInput(session,'moderator',choices=numeric,selected=pick('context',3))
-    updateSelectInput(session,'mediator',choices=c('No mediator'='',numeric),selected='')
+    updateSelectInput(session,'mediator',choices=c('No mediator'='',setdiff(numeric,'')),selected='')
   })
   key <- reactive({
     mode <- req(input$mode)
@@ -44,7 +48,7 @@ tool_server <- function(input,output,session,dataset,current) {
       power=list(a=input$a,b=input$b,direct=input$direct,n0=input$startN,step=input$stepN,
                  reps=as.numeric(input$draws),goal=input$target,seed=input$seed))
     list(mode=mode,kind=if(mode!='power') input$kind,
-         file=if(mode!='power' && input$kind=='upload') input$file$datapath,args=args)
+         file=if(mode!='power' && input$kind=='upload') input$file$datapath,settings=if(mode!='power')settings(),args=args)
   })
   observeEvent(input$analyze,{
     k <- req(key())
@@ -56,14 +60,20 @@ tool_server <- function(input,output,session,dataset,current) {
           d <- current()
           check(is.data.frame(d),'Choose a dataset or upload a valid file.')
           check(k$kind!='ordinal','These tools assume continuous items. For the ordered example use SEM & CFA with WLSMV.')
+          check(k$settings$design=='independent','Choose a method that accounts for dependence or sampling design.')
+          if(k$kind=='upload'){
+            vars<-switch(k$mode,efa=k$args$items,mod=unlist(k$args),parse_model(k$args$model)$ov)
+            messages<-c(messages,review_flags(profile(),vars,k$settings))
+          }
           k$args$data <- d
         }
         fun <- switch(k$mode,efa=efa_study,groups=groups_study,pls=pls_study,mod=moderation_study,power=power_study)
         z <- do.call(fun,k$args)
         if(k$mode!='power'){
-          title <- names(datasets)[match(k$kind,datasets)]
+          title <- if(k$kind=='upload') 'Uploaded data' else names(datasets)[match(k$kind,datasets)]
           z$note <- paste(title,if(k$kind %in% c('study','path','higher')) '(simulated)' else '', '·',z$note)
         }
+        z$sections<-c(z$sections,list(section('What these results mean',tool_story(z,k$mode))))
         if(k$mode %in% c('groups','pls')) z$sections <- c(z$sections,list(section('Input syntax',input$syntax)))
         z
       },warning=function(w){messages <<- unique(c(messages,conditionMessage(w)));invokeRestart('muffleWarning')}),

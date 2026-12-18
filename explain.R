@@ -27,6 +27,8 @@ method_note <- function(z) paste(switch(z$est,
  ML='ML fits a continuous joint model. Conventional tests rely on multivariate normality. [1, 2]',
  WLSMV=paste('WLSMV estimates thresholds and uses diagonally weighted least squares with robust errors and an adjusted test. Coefficients for ordered items refer to underlying continuous responses. Ordered variables include',paste(z$ordered,collapse=', '),'. Check for sparse categories. [2, 3, 13]')),
  if(z$missing=='fiml') 'Full information ML uses available observations assuming ignorable missingness (MAR given modeled data) and a correctly specified likelihood. [4]' else 'Listwise deletion excludes incomplete cases. It can bias results if missingness is systematic. [4]',
+ if(isTRUE(z$fixed)) 'Observed exogenous predictors are conditioned on as fixed covariates. [30]',
+ z$cleaning,
  sprintf('Used %d of %d rows.',z$n,z$rows),
  if(z$boot>0) paste(z$boot,'case resamples provide bootstrap standard errors and percentile intervals. Use more resamples for final inference and check failed draws. [9]') else 'Intervals use normal approximations and the delta method for defined effects. Indirect effects can be skewed. [9, 10]')
 global_note <- function(z) {
@@ -43,8 +45,13 @@ guide <- function(z) {
  p(sprintf('RMSEA %s estimates approximate error per degree of freedom. The 90%% interval spans %s to %s. Smaller is better, but estimates can be unstable with few degrees of freedom. [5, 6]',fmt(v[3]),fmt(z$ci[1]),fmt(z$ci[2]))),
  p(sprintf('SRMR %s summarizes standardized residual size. Smaller values mean closer average reproduction, yet a few poorly fitted pairs can remain. No single cutoff validates a model. [5, 6]',fmt(v[4])))),
  if(is.finite(z$aic)) p(sprintf('AIC %s and BIC %s balance likelihood and complexity. Compare lower values only among models fitted to the same cases, variables and likelihood.',fmt(z$aic,1),fmt(z$bic,1))),
+ h3('Identification and sample size'),
+ p(sprintf('%d cases for %d free parameters with %d degrees of freedom.',z$n,z$npar,z$df),
+   if(length(z$rank))paste('Local derivative rank',z$rank[1],'of',z$rank[2],'.',
+    if(z$rank[1]<z$rank[2])'Check redundant parameters and equality constraints before interpreting results.' else 'Full local rank alone cannot establish global identification.'),
+   'There is no universal cases-per-parameter rule. Use a simulation for your specific model. The Power tab covers only simple observed mediation. [21]'),
  h3('Estimation choices'),p(method_note(z)),
- p('Rows are assumed independent. Observed predictors are modeled as random. The first loading fixes each factor’s scale. Check sampling, coding, timing and confounding. A fitted arrow alone cannot establish causality. [1]'))
+ p('Rows are assumed independent. In continuous SEM, observed predictors are modeled as random. The first loading fixes each factor’s scale. Check sampling, coding, timing and confounding. A fitted arrow alone cannot establish causality. [1]'))
 }
 label_path <- function(d) {
  ifelse(d$op=='~',paste(d$rhs,'→',d$lhs),ifelse(d$op=='=~',paste(d$lhs,'→',d$rhs),
@@ -60,19 +67,20 @@ interpret <- function(x) {
  '~~'=paste('The estimated covariance is',fmt(x$est),'. For endogenous variables this concerns their residuals.'),
  paste('Estimate',fmt(x$est))),interval)
 }
-estimates <- function(z) {
+estimates <- function(z,level='research') {
  d <- z$pe
  groups <- list('Structural paths'=d$op=='~','Defined effects'=d$op==':=','Factor loadings'=d$op=='=~',
  'Covariances'=d$op=='~~' & d$lhs!=d$rhs,'Variances'=d$op=='~~' & d$lhs==d$rhs,
- 'Means and intercepts'=d$op=='~1','Thresholds'=d$op=='|')
+ 'Means and intercepts'=d$op=='~1','Thresholds'=d$op=='|','Explained variance'=d$op=='r2')
  tagList(h3('Parameter estimates'),
  p('B is the original-scale estimate. Std. uses standardized variables. SE measures uncertainty in B, z divides B by SE and p tests a zero coefficient with a two-sided normal reference. The 95% limits apply to B. A dash means unavailable. [1, 2]'),
+ if(length(z$ordered))p('A fitted path to an ordered outcome is on a latent response scale. It is not a change in probability.'),
  p('A fixed first loading of 1 sets a scale. A threshold separates adjacent ordered categories. Intercepts are expected responses at zero predictors. Variances of endogenous variables describe unexplained variation.'),
  lapply(names(groups),function(n) {
   a <- d[groups[[n]],,drop=FALSE]
   if(!nrow(a)) return(NULL)
   tagList(h4(n),show_table(data.frame(Parameter=label_path(a),B=a$est,Std.=a$std.all,SE=a$se,z=a$z,p=pval(a$pvalue),Lower=a$ci.lower,Upper=a$ci.upper)),
-   if(n %in% names(groups)[1:4]) tags$details(tags$summary('Explain each estimate'),lapply(seq_len(nrow(a)),function(i) p(strong(label_path(a[i,]),' · '),interpret(a[i,])))))
+   tags$details(tags$summary('Explain each estimate'),lapply(seq_len(nrow(a)),function(i) p(strong(label_path(a[i,]),' · '),read_parameter(a[i,],z,level)))))
  }))
 }
 diagnostics <- function(z) {
